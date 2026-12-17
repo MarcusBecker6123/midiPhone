@@ -1,0 +1,8 @@
+{
+  "name": "phone-midi",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Android-Handy per USB als MIDI-Controller",
+  "scripts": { "start": "node server.js" },
+  "dependencies": { "@julusian/midi": "^3.0.0", "ws": "^8.0.0" }
+}
