@@ -27,27 +27,59 @@ const server = http.createServer((req, res) => {
   fs.createReadStream(page).pipe(res);
 });
 
+const activeNotes = new Map(); // Kanal/Note -> Anzahl verbundener Handys
 new WebSocketServer({ server }).on('connection', ws => {
   ws.send(JSON.stringify({ midi: !!out }));
+  const held = new Set(); // Noten dieses Handys, damit bei Trennung nur sie beendet werden
   ws.on('message', data => {
     let m; try { m = JSON.parse(data); } catch { return; }
     const c = (m.ch | 0) & 15, n = (m.n | 0) & 127, v = m.v | 0;
     if (m.t === 'cc') send([0xB0 | c, n, v & 127]);
-    else if (m.t === 'on') send([0x90 | c, n, v & 127]);
-    else if (m.t === 'off') send([0x80 | c, n, 0]);
+    else if (m.t === 'on') {
+      const key = c + ':' + n;
+      if (!held.has(key)) {
+        held.add(key);
+        activeNotes.set(key, (activeNotes.get(key) || 0) + 1);
+      }
+      send([0x90 | c, n, v & 127]);
+    }
+    else if (m.t === 'off') {
+      const key = c + ':' + n;
+      if (held.delete(key)) {
+        const count = activeNotes.get(key) - 1;
+        if (count > 0) activeNotes.set(key, count);
+        else {
+          activeNotes.delete(key);
+          send([0x80 | c, n, 0]);
+        }
+      }
+    }
     else if (m.t === 'pb') send([0xE0 | c, v & 127, (v >> 7) & 127]);
   });
-  ws.on('close', () => { for (let c = 0; c < 16; c++) send([0xB0 | c, 123, 0]); }); // hängende Noten verhindern
+  ws.on('close', () => held.forEach(key => {
+    const count = activeNotes.get(key) - 1;
+    if (count > 0) activeNotes.set(key, count);
+    else {
+      activeNotes.delete(key);
+      const [c, n] = key.split(':');
+      send([0x80 | +c, +n, 0]);
+    }
+  })); // hängende Noten verhindern
 });
 
 // Handy per USB anbinden: Port des PCs auf dem Handy als localhost verfügbar machen
-let phone = null;
+let known = null;
 function reverse() {
-  execFile('adb', ['reverse', `tcp:${PORT}`, `tcp:${PORT}`], err => {
-    if (!err === phone) return;
-    phone = !err;
-    console.log(phone ? `Handy verbunden. Öffne dort Chrome: http://localhost:${PORT}`
-      : 'Kein Handy per USB erkannt (USB-Debugging an? Kabel mit Datenleitung? adb installiert?)');
+  execFile('adb', ['devices'], (err, stdout) => {
+    let ids = [];
+    if (!err) ids = stdout.split('\n').map(l => l.trim().split(/\s+/)).filter(a => a[1] === 'device').map(a => a[0]);
+    ids.forEach(id => execFile('adb', ['-s', id, 'reverse', `tcp:${PORT}`, `tcp:${PORT}`], () => {}));
+    const key = err ? 'noadb' : ids.join(',');
+    if (key === known) return;
+    known = key;
+    if (err) console.log('adb nicht gefunden (installieren: winget install Google.PlatformTools)');
+    else if (!ids.length) console.log('Kein Handy per USB erkannt (USB-Debugging an? Datenkabel? "Zulassen" getippt?)');
+    else console.log(`${ids.length} Handy(s) verbunden: ${ids.join(', ')}. Öffne auf jedem Chrome: http://localhost:${PORT}`);
   });
 }
 
