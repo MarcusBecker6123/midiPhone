@@ -8,6 +8,12 @@
 4. Handy: Entwickleroptionen (7x auf Build-Nummer tippen) -> **USB-Debugging** an, per Datenkabel anstecken, "Zulassen" tippen.
 5. `install.bat` doppelklicken.
 
+<p align="center"><img width="3509" height="2479" alt="Phone MIDI 2" src="https://github.com/user-attachments/assets/017bbbff-b59c-4573-8132-16fee22b9695" />
+<img width="3509" height="2479" alt="Phone MIDI 3" src="https://github.com/user-attachments/assets/824e7038-7950-40a1-b840-af16adaee499" />
+<img width="842" height="595" alt="Phone MIDI 4" src="https://github.com/user-attachments/assets/a3d7e118-6adf-4093-a79a-9efd1ad2c029" />
+<img width="842" height="595" alt="Phone MIDI" src="https://github.com/user-attachments/assets/e3a2b4cc-0f39-4576-8986-e2981a48b817" /></p>
+
+
 ## Benutzen
 1. loopMIDI läuft, `start.bat` doppelklicken.
 2. Handy: Chrome -> `http://localhost:8787` (Menü -> "Zum Startbildschirm hinzufügen" für ein Icon).
